@@ -50,7 +50,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   btn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   input: { backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, borderRadius: 10, padding: 14, fontSize: 16, color: t.text, marginBottom: 12 },
-  body: { flex: 1, textAlignVertical: 'top', fontFamily: 'serif', fontSize: 18, lineHeight: 28 },
+  body: { flex: 1, textAlignVertical: 'top', fontSize: 18, lineHeight: 28 },
   link: { color: t.accent, fontSize: 17, fontWeight: '500' },
   off: { color: t.muted },
 });

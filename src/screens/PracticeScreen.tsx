@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../ThemeContext';
 import { Theme } from '../theme';
@@ -6,6 +6,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { maskText, mulberry32 } from '../core/masking';
 import { StoredText } from '../core/store';
+
+const REVEAL_MS = 2000;
 
 type Props = {
   text: StoredText;
@@ -21,6 +23,35 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [peeked, setPeeked] = useState<Set<number>>(new Set());
 
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const t = timers.current;
+    return () => t.forEach(clearTimeout);
+  }, []);
+
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+  };
+
+  const peek = (i: number) => {
+    const old = timers.current.get(i);
+    if (old) clearTimeout(old);
+    setPeeked((p) => new Set(p).add(i));
+    timers.current.set(
+      i,
+      setTimeout(() => {
+        timers.current.delete(i);
+        setPeeked((p) => {
+          const n = new Set(p);
+          n.delete(i);
+          return n;
+        });
+      }, REVEAL_MS),
+    );
+  };
+
   const tokens = useMemo(
     () => maskText(text.body, letters, words, mulberry32(seed)),
     [text.body, letters, words, seed],
@@ -28,6 +59,7 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
 
   const reshuffle = () => {
     setSeed(Math.floor(Math.random() * 2 ** 31));
+    clearTimers();
     setPeeked(new Set());
   };
 
@@ -46,9 +78,7 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
           <Text style={s.link}>‹ Back</Text>
         </Pressable>
         <Text style={s.title} numberOfLines={1}>{text.title}</Text>
-        <Pressable onPress={reshuffle} hitSlop={12} style={s.btn}>
-          <Text style={s.link}>Reshuffle</Text>
-        </Pressable>
+        <View style={s.btn} />
       </View>
 
       <ScrollView style={s.bodyBox}>
@@ -56,21 +86,13 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
           {tokens.map((t, i) => {
             if (t.kind === 'other') return <Text key={i}>{t.text}</Text>;
             const shown = peeked.has(i);
+            const masked = t.display !== t.text;
             return (
               <Text
                 key={i}
                 testID={`token-${i}`}
                 style={t.wordHidden && !shown ? s.hidden : shown ? s.peek : undefined}
-                onPress={
-                  t.wordHidden
-                    ? () =>
-                        setPeeked((p) => {
-                          const n = new Set(p);
-                          n.has(i) ? n.delete(i) : n.add(i);
-                          return n;
-                        })
-                    : undefined
-                }
+                onPress={masked ? () => peek(i) : undefined}
               >
                 {shown ? t.text : t.display}
               </Text>
@@ -80,6 +102,11 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
       </ScrollView>
 
       <View style={s.sliders}>
+        <Pressable onPress={reshuffle} accessibilityRole="button" style={s.shuffle}>
+          <Text style={s.shuffleIcon}>⟳</Text>
+          <Text style={s.shuffleText}>Reshuffle</Text>
+        </Pressable>
+        <View style={s.sliderCol}>
         <Text style={s.label}>Letters shown: {letters}%</Text>
         <Slider
           testID="letters-slider"
@@ -104,6 +131,7 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
           value={words}
           onValueChange={(v: number) => change(letters, v)}
         />
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -116,9 +144,13 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   title: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 16, color: t.text, marginHorizontal: 8 },
   link: { color: t.accent, fontSize: 16, fontWeight: '500' },
   bodyBox: { flex: 1, paddingHorizontal: 20 },
-  body: { fontFamily: 'serif', fontSize: 22, lineHeight: 36, color: t.text, paddingVertical: 12 },
+  body: { fontSize: 22, lineHeight: 36, color: t.text, paddingVertical: 12 },
   hidden: { color: t.blank },
   peek: { color: t.accent, fontWeight: '600' },
-  sliders: { padding: 20, paddingBottom: 12, backgroundColor: t.surface, borderTopWidth: 1, borderColor: t.border },
+  sliders: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20, paddingBottom: 12, backgroundColor: t.surface, borderTopWidth: 1, borderColor: t.border },
+  sliderCol: { flex: 1 },
+  shuffle: { width: 72, height: 72, borderRadius: 14, backgroundColor: t.accent, alignItems: 'center', justifyContent: 'center' },
+  shuffleIcon: { color: t.onAccent, fontSize: 28, lineHeight: 32 },
+  shuffleText: { color: t.onAccent, fontSize: 11, fontWeight: '600' },
   label: { marginTop: 8, fontSize: 14, color: t.muted },
 });
