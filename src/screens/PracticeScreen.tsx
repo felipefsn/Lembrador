@@ -1,4 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '../ThemeContext';
+import { Theme } from '../theme';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { maskText, mulberry32 } from '../core/masking';
@@ -11,6 +14,8 @@ type Props = {
 };
 
 export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
+  const theme = useTheme();
+  const s = useMemo(() => makeStyles(theme), [theme]);
   const [letters, setLetters] = useState(text.lettersShown);
   const [words, setWords] = useState(text.wordsShown);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
@@ -35,13 +40,13 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
   };
 
   return (
-    <View style={s.container}>
+    <SafeAreaView style={s.container}>
       <View style={s.header}>
-        <Pressable onPress={onBack}>
+        <Pressable onPress={onBack} hitSlop={12} style={s.btn}>
           <Text style={s.link}>‹ Back</Text>
         </Pressable>
         <Text style={s.title} numberOfLines={1}>{text.title}</Text>
-        <Pressable onPress={reshuffle}>
+        <Pressable onPress={reshuffle} hitSlop={12} style={s.btn}>
           <Text style={s.link}>Reshuffle</Text>
         </Pressable>
       </View>
@@ -79,6 +84,9 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
         <Slider
           testID="letters-slider"
           minimumValue={0}
+          minimumTrackTintColor={theme.accent}
+          maximumTrackTintColor={theme.border}
+          thumbTintColor={theme.accent}
           maximumValue={100}
           step={1}
           value={letters}
@@ -88,25 +96,29 @@ export function PracticeScreen({ text, onSaveSliders, onBack }: Props) {
         <Slider
           testID="words-slider"
           minimumValue={0}
+          minimumTrackTintColor={theme.accent}
+          maximumTrackTintColor={theme.border}
+          thumbTintColor={theme.accent}
           maximumValue={100}
           step={1}
           value={words}
           onValueChange={(v: number) => change(letters, v)}
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, paddingTop: 48 },
-  title: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 16, marginHorizontal: 8 },
-  link: { color: '#2563eb', fontSize: 16 },
-  bodyBox: { flex: 1, paddingHorizontal: 16 },
-  body: { fontSize: 20, lineHeight: 32, color: '#111' },
-  hidden: { color: '#888' },
-  peek: { color: '#2563eb' },
-  sliders: { padding: 16, paddingBottom: 32, borderTopWidth: 1, borderColor: '#eee' },
-  label: { marginTop: 8, fontSize: 14, color: '#444' },
+const makeStyles = (t: Theme) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: t.bg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 4 },
+  btn: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  title: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 16, color: t.text, marginHorizontal: 8 },
+  link: { color: t.accent, fontSize: 16, fontWeight: '500' },
+  bodyBox: { flex: 1, paddingHorizontal: 20 },
+  body: { fontFamily: 'serif', fontSize: 22, lineHeight: 36, color: t.text, paddingVertical: 12 },
+  hidden: { color: t.blank },
+  peek: { color: t.accent, fontWeight: '600' },
+  sliders: { padding: 20, paddingBottom: 12, backgroundColor: t.surface, borderTopWidth: 1, borderColor: t.border },
+  label: { marginTop: 8, fontSize: 14, color: t.muted },
 });

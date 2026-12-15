@@ -63,3 +63,16 @@ describe('PracticeScreen', () => {
     expect(back).toHaveBeenCalled();
   });
 });
+
+describe('PracticeScreen theming', () => {
+  it('uses the dark theme colors for the page', async () => {
+    const { ThemeProvider } = require('../ThemeContext');
+    const { themes } = require('../theme');
+    const { getByTestId } = await render(
+      <ThemeProvider value={themes.dark}>
+        <PracticeScreen text={text} onSaveSliders={jest.fn()} onBack={jest.fn()} />
+      </ThemeProvider>,
+    );
+    expect(getByTestId('body')).toHaveStyle({ color: themes.dark.text });
+  });
+});
